@@ -1,20 +1,20 @@
 # DragonsBreathFix
 
-A Minecraft 1.12.2 / Java 8 Spigot-compatible plugin intended to work around an Eaglercraft 1.12.2 client crash in `EntityAreaEffectCloud.shouldIgnoreRadius()`.
+A Minecraft 1.12.2 / Java 8 Spigot plugin intended to work around an Eaglercraft 1.12.2 client crash involving `EntityAreaEffectCloud`.
 
 ## Approach
 
-The server continues to create and tick its normal `AreaEffectCloud` entities. This is deliberate: the server remains responsible for vanilla lingering-potion and dragon's-breath effects, including their durations, radius, damage and potion-effect application.
+The server continues to create and tick normal `AreaEffectCloud` entities. Vanilla lingering-potion and dragon's-breath effects therefore remain server-side.
 
-ProtocolLib filters outgoing 1.12.2 `SPAWN_ENTITY` packets for object type ID 3 (Area Effect Cloud), preventing clients from creating the entity that triggers the reported Eaglercraft crash.
+Instead of ProtocolLib, the plugin installs a small Netty channel handler for each connected player. It filters only outgoing 1.12.2 `PacketPlayOutSpawnEntity` packets whose object type is 3 (Area Effect Cloud). Other entity packets continue normally.
 
-The plugin optionally displays coloured `SPELL_MOB` potion particles around active server-side clouds. These are ordinary 1.12-era potion particles, not an area-effect-cloud entity.
+The plugin optionally displays coloured `SPELL_MOB` particles around active server-side clouds. These are ordinary 1.12-era particles, not area-effect-cloud entities.
 
 ## Requirements
 
-- Minecraft server 1.12.2 (Spigot-compatible API)
+- Minecraft 1.12.2 on Spigot (or a compatible fork retaining the 1.12.2 CraftBukkit/NMS and Netty internals)
 - Java 8
-- ProtocolLib 4.4.0 or another ProtocolLib build compatible with the server
+- No ProtocolLib or other packet plugin is required
 
 ## Build
 
@@ -24,19 +24,17 @@ Run:
 mvn clean package
 ```
 
-The output JAR is:
-
-```
-target/DragonsBreathFix.jar
-```
-
-Place that JAR in the server's `plugins` folder. Keep ProtocolLib installed.
+The output JAR is `target/DragonsBreathFix.jar`. Place it in the server's `plugins` folder.
 
 ## Important testing notes
 
-- Test with a normal lingering potion, a lingering water bottle, and dragon's breath.
-- Confirm that potion effects and dragon's-breath damage still happen server-side.
-- Confirm that Eaglercraft clients no longer receive AreaEffectCloud spawn packets.
-- Confirm that the splash-style particles render correctly on the target Eaglercraft client.
+This uses version-specific Spigot internals and must be tested on the actual server fork.
 
-This is an initial implementation and must be tested on the actual Beast/Spigot-compatible server before being treated as production-ready.
+- Confirm the plugin enables without ProtocolLib.
+- Test with a normal lingering potion, a lingering water bottle, and dragon's breath.
+- Confirm potion effects and dragon's-breath damage still happen server-side.
+- Confirm Eaglercraft clients no longer receive AreaEffectCloud spawn packets.
+- Confirm other entities still appear normally.
+- Confirm the replacement particles render correctly on the target Eaglercraft client.
+
+If the server fork changes its internal class or field names, the filter may fail to install or inspect packets; check the server log for warnings.
